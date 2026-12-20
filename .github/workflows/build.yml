@@ -114,6 +114,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: "{android,ios,windows}"
           path: out
           merge-multiple: true
       - run: ls -la out
