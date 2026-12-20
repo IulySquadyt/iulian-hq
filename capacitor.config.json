@@ -1,0 +1,8 @@
+{
+  "appId": "com.iulysquad.iulianhq",
+  "appName": "Iulian HQ",
+  "webDir": "web",
+  "backgroundColor": "#171513",
+  "ios": { "contentInset": "never" },
+  "android": { "backgroundColor": "#171513" }
+}

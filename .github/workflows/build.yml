@@ -1,0 +1,132 @@
+# Builds every version of Iulian HQ from the same web code in web/:
+#   web app  -> GitHub Pages
+#   Android  -> IulianHQ-android.apk
+#   iOS      -> IulianHQ-ios-unsigned.ipa (install with a sideloading tool, see README)
+#   Windows  -> installer + portable .exe
+# Everything is attached to a GitHub Release named "Iulian HQ <version>".
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npx cap add android
+      - run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#171513' --splashBackgroundColor '#171513'
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk IulianHQ-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: IulianHQ-android.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npx cap add ios
+      - run: npx @capacitor/assets generate --ios --assetPath assets --iconBackgroundColor '#171513' --splashBackgroundColor '#171513'
+      - run: npx cap sync ios
+      - name: Build unsigned app
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr IulianHQ-ios-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: IulianHQ-ios-unsigned.ipa
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+
+  release:
+    needs: [android, ios, windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Iulian HQ 1.0.${{ github.run_number }}
+          make_latest: true
+          fail_on_unmatched_files: false
+          files: out/*
+          body: |
+            Install files for every platform. Use the newest release.
+            - Android: IulianHQ-android.apk
+            - Windows: the "Setup" .exe installs; the "portable" .exe runs without installing
+            - iPad / iPhone: IulianHQ-ios-unsigned.ipa (needs a sideloading tool, see the README)
+            - Web: the GitHub Pages link in the README

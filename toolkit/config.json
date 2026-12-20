@@ -1,0 +1,24 @@
+{
+  "budget": {
+    "max_tris_per_file": 5000,
+    "max_texture_px": 2048,
+    "require_power_of_two": true,
+    "file_name_pattern": "^(SM|SK|T|SFX|MUS|UI)_[A-Za-z0-9_]+$"
+  },
+  "cleanup": {
+    "folders": {
+      "Blend": [".blend", ".blend1"],
+      "Models": [".glb", ".gltf", ".fbx", ".obj", ".bin"],
+      "Textures": [".png", ".jpg", ".jpeg", ".tga", ".webp", ".bmp", ".exr", ".hdr", ".psd", ".kra", ".aseprite", ".ase"],
+      "Audio": [".wav", ".ogg", ".mp3", ".flac"],
+      "Fonts": [".ttf", ".otf", ".woff", ".woff2"],
+      "Video": [".mp4", ".mov", ".mkv", ".webm"],
+      "Docs": [".pdf", ".txt", ".md", ".docx"],
+      "Archives": [".zip", ".rar", ".7z"]
+    },
+    "other_folder": "Other",
+    "skip_folders": [".git", ".godot", ".import", "addons", "node_modules"],
+    "include_subfolders": true,
+    "lowercase": false
+  }
+}

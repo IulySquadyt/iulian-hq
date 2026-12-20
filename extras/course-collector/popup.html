@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; width: 340px; margin: 0; padding: 12px; color: #111; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  #count { color: #555; margin-bottom: 10px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  button { font: inherit; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
+  button:hover { background: #eee; }
+  button.primary { background: #111; color: #fff; border-color: #111; }
+  #list { max-height: 220px; overflow: auto; border: 1px solid #eee; border-radius: 6px; padding: 6px 8px; margin: 8px 0; }
+  #list div { padding: 3px 0; border-bottom: 1px solid #f2f2f2; }
+  #list span { color: #888; }
+  details { margin-top: 6px; color: #444; }
+  input[type=text] { width: 100%; box-sizing: border-box; padding: 5px; font: 12px monospace; }
+  #status { color: #2a7; min-height: 16px; }
+</style>
+</head>
+<body>
+  <h1>Course Collector</h1>
+  <div id="count">0 courses saved</div>
+  <div class="row">
+    <button id="scroll" class="primary">Auto-scroll this page</button>
+    <button id="scan">Scan now</button>
+  </div>
+  <div class="row">
+    <button id="copy">Copy list</button>
+    <button id="csv">Download CSV</button>
+    <button id="json">Download JSON</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div id="status"></div>
+  <div id="list"></div>
+  <details>
+    <summary>Settings</summary>
+    <label><input type="checkbox" id="enabled"> Collect while I browse GameDev.tv</label>
+    <p>Text that marks a course card (regex):</p>
+    <input type="text" id="pattern">
+    <div class="row" style="margin-top:6px"><button id="save">Save</button><button id="reset">Reset</button></div>
+  </details>
+  <script src="popup.js"></script>
+</body>
+</html>
