@@ -101,10 +101,16 @@ const S={
  perf:{title:'Performance log',sort:(a,b)=>(b.date||'').localeCompare(a.date||''),f:[
   ['date','Date','date'],['build','Build','text'],['pc','Test PC','text'],['gpu','GPU','text'],['res','Resolution','text'],['scene','Scene','text'],['avg','Avg FPS','num'],['low','1% low FPS','num']],
   calc:[['Frame time (ms)',r=>r.avg?(1000/r.avg).toFixed(1):''],['Meets target',r=>r.avg?(r.avg>=num(cfg().targetFps||60)?'Yes':'No'):'']]},
+ press:{title:'Press and creator list',sort:(a,b)=>(a.next||'9').localeCompare(b.next||'9')||(a.name||'').localeCompare(b.name||''),f:[
+  ['name','Name / channel','text'],['platform','Platform','sel',['YouTube','Twitch','TikTok','Blog / site','X','Reddit','Newsletter','Other']],['genres','Genres they cover','text'],['audience','Audience size','num'],['status','Status','sel',['Found','Following / commenting','Contacted','Replied','Covered','Not interested']],['last','Last contact','date'],['next','Follow up on','date'],['url','Link','url'],['notes','Notes','text']]},
+ playtests:{title:'Playtest log',sort:(a,b)=>(b.date||'').localeCompare(a.date||''),f:[
+  ['date','Date','date'],['project','Project','text'],['who','Who played','text'],['kind','Testers','sel',['Friends','Private group','Target audience','Public']],['count','Number of testers','num'],['build','Build','text'],['notes','What you learned','text']]},
+ community:{title:'Community numbers',sort:(a,b)=>(b.date||'').localeCompare(a.date||''),f:[
+  ['date','Date','date'],['platform','Where','sel',['Discord','Steam wishlists','Steam followers','YouTube','TikTok','Instagram','X','Reddit','Mailing list','itch.io followers','Other']],['count','Count','num'],['notes','Notes','text']]},
  rsettings:{title:'What the research jobs track',sort:(a,b)=>(a.type||'').localeCompare(b.type||''),f:[
   ['type','Type','sel',['Genre','Trend niche','Sale watch','Jam preference','Dissertation topic']],['value','Value','text'],['maxPrice','Max price in EUR (Steam sales only)','num'],['notes','Notes','text']]}
 };
-const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes','workbook'];
+const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes','workbook','roadmaps'];
 const cfg=()=>state.config||{};
 function refreshData(){for(const c of COLS)D[c]=live(c)}
 refreshData();
@@ -140,13 +146,14 @@ const HELP=[
 ['Stats','Log posts and game performance runs. Charts appear once there are a few rows.'],
 ['Research','GitHub runs two jobs in your data repo: weekly (jams, Reddit and YouTube trends, Steam prices) and monthly (arXiv papers, genre tracker from Steam, course review, links to funding and event pages). Their reports appear here after a sync. "What to track" decides what they look for: Genre = Steam tags joined with + (e.g. Roguelite + Hack and Slash), Sale watch = a Steam game name or app ID with a max price in euros (Steam sells in EUR in Romania).'],
 ['Finish It','A finishing workbook in six parts: Vision (big picture), Unblocking (today), Momentum (this week), Habits (next 30 days), Results (next 90 days) and Ongoing. Each part runs through What, Why, Who, How and When. Make one workbook per project; answers save as you type and sync like everything else. Come back to it when you start a new project or feel stuck.'],
+['Roadmap','A release schedule per game, based on a three-stage indie roadmap. Game 1 is a quick learning release (about 5 weeks, 3 months at most). Game 2 adds earning money and working with others (about 12 weeks). Game 3 is the serious attempt (up to a year), with an optional crowdfunding campaign in month 7 (off by default). Pick the stage, start date and length; the milestones stretch to fit and show as Development and Marketing & community checklists with due dates. Lock dates (core mechanic, player experience, feature complete) are marked. The same section has a Press list (aim for at least 20 creators who cover your genre; set a follow-up date), a Playtest log (warns after 3 weeks without one), Community numbers (for a campaign: roughly 1,000 engaged people per 20,000 raised), and a weekly posting check.'],
 ['Backup','Settings has Export (copies all your data as JSON) and Import.']];
 
 // =============== navigation
-const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['workbook','Finish It'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
+const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['workbook','Finish It'],['roadmap','Roadmap'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
 const BOT=['home','courses','planner','ideas','more'];
 let view=(location.hash||'#home').slice(1);if(!NAV.some(n=>n[0]===view)&&view!=='more')view='home';
-const sub=LS.get('hq-sub',{courses:'Core',stats:'social',research:'reports'});let search='';
+const sub={roadmap:'schedule',...LS.get('hq-sub',{courses:'Core',stats:'social',research:'reports'})};let search='';
 function drawNav(){
  $('#side').innerHTML='<b>Iulian HQ</b>'+NAV.map(([k,l])=>`<a href="#${k}" class="${k===view?'on':''}">${l}</a>`).join('');
  $('#bot').innerHTML=BOT.map(k=>{const l=k==='more'?'More':NAV.find(n=>n[0]===k)[1];const onn=k===view||(k==='more'&&!BOT.includes(view));return `<a href="#${k}" class="${onn?'on':''}">${l}</a>`}).join('');
@@ -179,7 +186,7 @@ function field(f,v){
 }
 function openForm(col,id){
  const s=S[col],r=id?D[col].find(x=>x._id===id)||{}:{};
- const init=id?r:(['fitness','social','perf','assets'].includes(col)?{date:today()}:{});
+ const init=id?r:(['fitness','social','perf','assets','playtests','community'].includes(col)?{date:today()}:{});
  dialog(`<form id="frm"><h2>${id?'Edit':'Add'}: ${esc(s.title)}</h2>${s.f.map(f=>field(f,init[f[0]])).join('')}
  <div class="row" style="margin-top:16px"><button class="pri" type="submit">Save</button><button type="button" data-close>Cancel</button>${id?'<button type="button" id="del" style="margin-left:auto">Delete</button>':''}</div></form>`);
  $('#frm').onsubmit=e=>{e.preventDefault();const o={};for(const f of s.f){const el=$('#f_'+f[0]);let v=f[2]==='bool'?el.checked:el.value.trim();if(f[2]==='num')v=v===''?null:+v;o[f[0]]=v}
@@ -214,6 +221,7 @@ V.home=()=>{
  <div class="card"><div class="muted small">Core hours left</div><div class="big">${left}</div><div class="small muted">about ${hpw?Math.ceil(left/hpw):'–'} weeks at ${hpw} h/week</div></div>
  <div class="card"><div class="muted small">Training sessions, last 7 days</div><div class="big">${D.fitness.filter(f=>daysAgo(f.date)<7).length}</div></div>
  <div class="card"><div class="muted small">Ideas waiting in the inbox</div><div class="big">${D.ideas.length}</div></div>
+ ${D.roadmaps.length?(()=>{const r=rmCur(),m=rmSummary(r);return `<a class="card" href="#roadmap" style="text-decoration:none;color:inherit"><div class="muted small">Roadmap: ${esc(r.name||'')}</div><div class="big"${m.overdue.length?' style="color:var(--brick)"':''}>${m.overdue.length} overdue</div><div class="small muted">${m.next?'Next: '+esc(m.next.text.split(/[:(;]/)[0])+' · '+dNice(m.next.due):'All milestones done'}</div></a>`})():''}
  ${D.workbook.length?(()=>{const w=D.workbook.find(b=>b._id===wbSel)||D.workbook[0];return `<a class="card" href="#workbook" style="text-decoration:none;color:inherit"><div class="muted small">Finish It: ${esc(w.name||'')}</div><div class="big">${Math.round(wbFilled(w,WBQ)/WBQ.length*100)}%</div></a>`})():''}
  </div>
  <div class="grid2"><div class="card"><h3>${DAYS[di]} plan</h3>${todays.length?todays.map(p=>`<div>${esc(p.start)}–${esc(p.end)} · ${esc(p.block)} <span class="tag">${esc(p.type)}</span></div>`).join(''):'<div class="muted">Nothing planned today.</div>'}</div>
@@ -393,6 +401,172 @@ AFTER.workbook=()=>{
  document.querySelectorAll('[data-wb]').forEach(el=>{const ev=el.tagName==='SELECT'?'change':'input';el.addEventListener(ev,()=>{clearTimeout(wbTimer);wbTimer=setTimeout(wbSave,700)});el.addEventListener('blur',()=>{clearTimeout(wbTimer);wbSave()})});
  document.querySelectorAll('[data-wbsec]').forEach(d=>d.addEventListener('toggle',()=>{const open=[...document.querySelectorAll('[data-wbsec]')].filter(x=>x.open).map(x=>+x.dataset.wbsec);LS.set('hq-wb-open',open)}));
 };
+
+// =============== Roadmap (milestones paraphrased from a three-stage indie roadmap)
+// task: [id, due position in the stage's base units, track, text, flag]  flag: lock | cf (crowdfunding only) | nocf (without crowdfunding only)
+const RM={
+ 1:{name:'Game 1: learning release',base:5,unit:'week',weeks:5,cap:13,capMsg:'The course says not to spend more than 3 months on game 1.',t:[
+  ['g1a',1,'dev','Set up your tools and do any tutorials you need'],
+  ['g1b',1,'dev','Core design: pick the player experience (the feeling) and one core mechanic with a small twist','lock'],
+  ['g1c',2,'dev','Prototype the mechanic quickly (hours, not a week) and iterate until it is fun'],
+  ['g1d',2,'mkt','Playtest the mechanic with 1–3 friends who play this kind of game'],
+  ['g1e',3,'dev','Content: enough variety, using free or placeholder assets'],
+  ['g1f',3,'dev','A full loop: start, play, game over or win'],
+  ['g1g',4,'dev','Bugs and polish (hit feedback, effects, sound)'],
+  ['g1h',4,'mkt','Second playtest round'],
+  ['g1i',5,'mkt','Release it publicly and get at least 10 people to play it'],
+  ['g1j',5,'mkt','Write down the feedback and what you would do differently']]},
+ 2:{name:'Game 2: first earnings',base:12,unit:'week',weeks:12,cap:13,capMsg:'The course recommends 3 months or less for game 2.',t:[
+  ['g2a',1,'dev','Lock genre, engine and language, and target platforms'],
+  ['g2b',1,'dev','Write down the hook: what makes this game remarkable'],
+  ['g2c',1,'dev','Decide how it earns money (price, ads, donations, in-app purchases)'],
+  ['g2d',3,'dev','Start art concepting; talk to collaborators or outsourcers if you need them'],
+  ['g2e',3,'dev','Prototype the core mechanic the cheap way (existing code, paper, editors)'],
+  ['g2f',4,'mkt','Playtest the core with friends before locking it'],
+  ['g2g',4,'dev','Lock the core mechanic','lock'],
+  ['g2h',4,'dev','Map out the scope (minimum levels, enemies, abilities) in a small plan'],
+  ['g2i',4,'dev','Lock the player experience; cut anything that does not serve it','lock'],
+  ['g2j',5,'dev','Feature 2'],
+  ['g2k',6,'dev','Feature 3 (skip it if feature 2 ran late)'],
+  ['g2l',6,'dev','Content creation in earnest'],
+  ['g2m',7,'mkt','Playtest with the target audience (forums, Reddit, social)'],
+  ['g2n',7,'mkt','Start weekly public posts (e.g. Screenshot Saturday) and talk to players weekly'],
+  ['g2o',8,'dev','Feature complete: no new features after this','lock'],
+  ['g2p',9,'dev','Bug fixing, tuning and balancing'],
+  ['g2q',10,'dev','Polish and audio in'],
+  ['g2r',10,'mkt','Short pre-launch video ready'],
+  ['g2s',10,'mkt','Send it to small and mid-size creators and press, about 2 weeks before launch'],
+  ['g2t',11,'dev','Test upload or store submission (allow for review time, check servers)'],
+  ['g2u',12,'mkt','Launch and tell everyone'],
+  ['g2v',12,'dev','Post-launch fixes and support']]},
+ 3:{name:'Game 3: the big one',base:12,unit:'month',weeks:52,cap:52,capMsg:'The course recommends not going past a year.',t:[
+  ['g3a',1,'dev','Lock genre, platform and tech'],
+  ['g3b',1,'mkt','Concept test the pitch with friends; if it does not click, rethink and restart month 1','lock'],
+  ['g3c',2,'dev','Prototype the core mechanic'],
+  ['g3d',2,'mkt','Set up a private group with about 6 trusted testers for ongoing feedback'],
+  ['g3e',2.5,'mkt','Short survey (3–4 questions) about games in your genre'],
+  ['g3f',3,'dev','Supporting features in 2-week sprints (split any that would take longer)'],
+  ['g3g',3,'dev','A goal or challenge in the build (it can be faked) so testers know what to do'],
+  ['g3h',3,'dev','Art concepting starts'],
+  ['g3i',4,'dev','A playable loop with a start, middle and end'],
+  ['g3j',4,'dev','Indicative art in one area of the game'],
+  ['g3k',4,'dev','Lock the player experience','lock'],
+  ['g3l',4,'mkt','Start weekly public updates (e.g. Screenshot Saturday)'],
+  ['g3m',4,'mkt','Press research: list at least 20 creators and sites that cover your genre'],
+  ['g3n',5,'dev','One wow moment in the build'],
+  ['g3o',5,'dev','Placeholder art throughout'],
+  ['g3p',5,'mkt','Press connection: follow, comment, get on their radar (months 5–6)'],
+  ['g3q',5,'mkt','Early gameplay video to share'],
+  ['g3r',5,'mkt','Website and social pages ready to point people to'],
+  ['g3s',6,'dev','More feature development'],
+  ['g3t',6,'mkt','Playtests aimed at finding the talking points people love'],
+  ['g3u',6,'mkt','Prepare the campaign material, set up the campaign page and test it','cf'],
+  ['g3v',6,'mkt','Community growth becomes a standing job from here on'],
+  ['g3w',7,'mkt','Run the crowdfunding campaign; keep posting and updating backers','cf'],
+  ['g3w2',7,'mkt','Put a build in front of real players and collect their feedback','nocf'],
+  ['g3x',8,'dev','Re-plan scope, time and team after the campaign','cf'],
+  ['g3y',9,'dev','A fuller game: start to end, levels, tutorial, menus, win and lose'],
+  ['g3z',9,'dev','Content production from here on (assets, enemies, effects, final UI)'],
+  ['g3za',9,'mkt','Regular updates for backers','cf'],
+  ['g3zb',10,'dev','Feature complete, no later than this','lock'],
+  ['g3zc',11,'dev','Tune, polish, balance and fix bugs'],
+  ['g3zd',11,'mkt','Soft launch or quiet release; aim for about 20 genuine reviews before the big launch'],
+  ['g3ze',12,'mkt','Launch video ready'],
+  ['g3zf',12,'mkt','Big launch: contact press again, push reviews and ratings'],
+  ['g3zg',12,'dev','Post-launch fixes and updates']]}
+};
+const dParse=s=>{const[y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,m-1,d||1)};
+const dFmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dNice=s=>dParse(s).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const weekKey=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return dFmt(x)};
+function rmTasks(r){
+ const tp=RM[r.stage]||RM[1],len=Math.max(1,num(r.weeks)||tp.weeks)*7,st=dParse(r.start);
+ return tp.t.filter(t=>!(t[4]==='cf'&&!r.crowdfund)&&!(t[4]==='nocf'&&r.crowdfund)).map(([id,pos,track,text,flag])=>{
+  const due=new Date(st);due.setDate(due.getDate()+Math.round(pos/tp.base*len)-1);
+  return {id,track,text,lock:flag==='lock',due:dFmt(due),done:!!(r.done||{})[id]}});
+}
+function rmSummary(r){
+ const ts=rmTasks(r),t=today(),open=ts.filter(x=>!x.done);
+ return {ts,open,overdue:open.filter(x=>x.due<t),next:open.sort((a,b)=>a.due.localeCompare(b.due))[0],nextLock:open.filter(x=>x.lock).sort((a,b)=>a.due.localeCompare(b.due))[0]};
+}
+function rmStreak(r){let n=0;const d=new Date();if(!(r.posted||{})[weekKey(d)])d.setDate(d.getDate()-7);while((r.posted||{})[weekKey(d)]){n++;d.setDate(d.getDate()-7)}return n}
+let rmSel=LS.get('hq-rm-sel','');
+const rmCur=()=>D.roadmaps.find(r=>r._id===rmSel)||[...D.roadmaps].sort((a,b)=>(a.created||0)-(b.created||0))[0];
+function rmTaskRow(x,t){
+ const late=!x.done&&x.due<t,soon=!x.done&&!late&&daysAgo(x.due)>-7;
+ return `<label class="rmt${x.done?' done':''}"><input type="checkbox" data-rmtask="${x.id}"${x.done?' checked':''}><span>${esc(x.text)}<br><span class="small muted">${dNice(x.due)}${x.lock?' · <b>lock date</b>':''}${late?' · <span class="late">overdue</span>':soon?' · this week':''}</span></span></label>`;
+}
+function V_rmSchedule(){
+ const books=[...D.roadmaps].sort((a,b)=>(a.created||0)-(b.created||0)),r=rmCur();
+ if(!r)return `<div class="card"><p>A release schedule for one game. Pick the stage (Game 1, 2 or 3), the start date and how many weeks you can give it, and the milestones are spread across that time as two checklists: Development, and Marketing & community.</p><button class="pri" id="rmNew">New roadmap</button></div>`;
+ rmSel=r._id;
+ const tp=RM[r.stage]||RM[1],{ts,overdue,next,nextLock}=rmSummary(r),t=today(),wk=Math.max(1,num(r.weeks)||tp.weeks);
+ const elapsed=Math.floor(daysAgo(r.start)/7)+1,doneN=ts.filter(x=>x.done).length;
+ const tw=weekKey(new Date()),posted=!!(r.posted||{})[tw];
+ const target=r.crowdfund&&num(r.goal)?Math.ceil(num(r.goal)/20000*1000):0;
+ return `<div class="row"><select id="rmPick" aria-label="Roadmap" style="width:auto;flex:1">${books.map(b=>`<option value="${esc(b._id)}"${b._id===r._id?' selected':''}>${esc(b.name||'Untitled')}</option>`).join('')}</select><button id="rmNew">New</button><button id="rmEdit">Edit</button><button id="rmDel">Delete</button></div>
+ ${wk>tp.cap?`<div class="card warnc">${esc(tp.capMsg)} This one is set to ${wk} weeks.</div>`:''}
+ <div class="hero">
+  <div class="card"><div class="muted small">${esc(tp.name)}${r.stage==3?(r.crowdfund?' · with crowdfunding':' · no crowdfunding'):''}</div><div class="big">${daysAgo(r.start)<0?'Starts '+dNice(r.start):'Week '+Math.min(elapsed,wk)+' / '+wk}</div><div class="small muted">${doneN} of ${ts.length} milestones done</div><div class="bar" style="margin-top:8px"><i style="width:${doneN/ts.length*100}%"></i></div></div>
+  <div class="card"><div class="muted small">Overdue</div><div class="big"${overdue.length?' style="color:var(--brick)"':''}>${overdue.length}</div><div class="small muted">${next?'Next: '+esc(next.text.split(/[:(;]/)[0])+' · '+dNice(next.due):'All done'}</div></div>
+  <div class="card"><div class="muted small">Next lock date</div><div style="font-size:20px;font-weight:700;margin:4px 0">${nextLock?dNice(nextLock.due):'none left'}</div><div class="small muted">${nextLock?esc(nextLock.text.split(/[:;(]/)[0]):''}</div></div>
+  <div class="card"><div class="muted small">Weekly post (week of ${dNice(tw)})</div><label style="margin:8px 0;color:inherit;font-size:16px"><input type="checkbox" id="rmPost" style="width:auto;min-height:0"${posted?' checked':''}> Posted this week</label><div class="small muted">Streak: ${rmStreak(r)} week${rmStreak(r)===1?'':'s'}</div></div>
+  ${target?`<div class="card"><div class="muted small">Community target before the campaign</div><div class="big">${commTotal().toLocaleString()} / ${target.toLocaleString()}</div><div class="small muted">about 1,000 engaged people per 20,000 raised</div></div>`:''}
+ </div>
+ <div class="row"><label style="margin:0;color:inherit"><input type="checkbox" id="rmHide" style="width:auto;min-height:0"${LS.get('hq-rm-hide',false)?' checked':''}> Hide done milestones</label></div>
+ <div class="grid2">${[['dev','Development'],['mkt','Marketing & community']].map(([k,l])=>{const xs=ts.filter(x=>x.track===k&&!(x.done&&LS.get('hq-rm-hide',false)));return `<div class="card"><h3>${l}</h3>${xs.length?xs.map(x=>rmTaskRow(x,t)).join(''):'<div class="muted">All done.</div>'}</div>`}).join('')}</div>`;
+}
+function commLatest(){const m={};for(const r of D.community)if(r.platform&&(!m[r.platform]||(r.date||'')>(m[r.platform].date||'')))m[r.platform]=r;return m}
+function commTotal(){return Object.values(commLatest()).reduce((s,r)=>s+num(r.count),0)}
+function commSeries(){const rows=[...D.community].filter(r=>r.date&&r.platform).sort((a,b)=>a.date.localeCompare(b.date)),cur={},out=[];for(const r of rows){cur[r.platform]=num(r.count);const tot=Object.values(cur).reduce((s,v)=>s+v,0);if(out.length&&out[out.length-1][0]===r.date)out[out.length-1][1]=tot;else out.push([r.date,tot])}return out}
+V.roadmap=()=>{
+ const t=sub.roadmap||'schedule',tabs=[['schedule','Schedule'],['press','Press list'],['playtests','Playtests'],['community','Community']].map(([k,l])=>`<button class="chip${k===t?' on':''}" data-sub="roadmap:${k}">${l}</button>`).join('');
+ let body='';
+ if(t==='schedule')body=V_rmSchedule();
+ else if(t==='press'){const p=D.press,act=p.filter(x=>!['Not interested'].includes(x.status)),due=p.filter(x=>x.next&&x.next<=today()&&!['Covered','Not interested'].includes(x.status));
+  body=`<div class="hero"><div class="card"><div class="muted small">Creators on the list</div><div class="big">${act.length} / 20</div><div class="small muted">aim for at least 20 who cover your genre</div></div><div class="card"><div class="muted small">Follow-ups due</div><div class="big"${due.length?' style="color:var(--brick)"':''}>${due.length}</div><div class="small muted">${due.slice(0,3).map(x=>esc(x.name)).join(', ')}</div></div><div class="card"><div class="muted small">Replied or covered</div><div class="big">${p.filter(x=>['Replied','Covered'].includes(x.status)).length}</div></div></div>${tableView('press')}`}
+ else if(t==='playtests'){const last=[...D.playtests].sort(S.playtests.sort)[0],d=last?Math.floor(daysAgo(last.date)):null;
+  body=`${d!==null&&d>21?`<div class="card warnc">No playtest for ${d} days. The course stresses getting outside players on the game early and often.</div>`:''}<div class="hero"><div class="card"><div class="muted small">Last playtest</div><div class="big">${d===null?'none':d===0?'today':d+' d ago'}</div></div><div class="card"><div class="muted small">Sessions, last 30 days</div><div class="big">${D.playtests.filter(x=>daysAgo(x.date)<30).length}</div></div><div class="card"><div class="muted small">With target audience or public</div><div class="big">${D.playtests.filter(x=>['Target audience','Public'].includes(x.kind)).length}</div></div></div>${tableView('playtests')}`}
+ else{const lat=commLatest(),ser=commSeries();
+  body=`<div class="hero"><div class="card"><div class="muted small">Total right now (latest count per place)</div><div class="big">${commTotal().toLocaleString()}</div></div>${Object.values(lat).sort((a,b)=>num(b.count)-num(a.count)).slice(0,3).map(r=>`<div class="card"><div class="muted small">${esc(r.platform)}</div><div class="big">${num(r.count).toLocaleString()}</div><div class="small muted">as of ${esc(r.date)}</div></div>`).join('')}</div>
+  ${ser.length>1?'<div class="card"><h3>Total over time</h3><svg class="chart" id="cch" role="img" aria-label="Community total over time"></svg></div>':''}<p class="small muted">Add a row whenever you check a number. The total adds up the latest count from each place.</p>${tableView('community')}`}
+ return `<h1>Roadmap</h1><div class="row">${tabs}</div>${body}`;
+};
+function rmForm(id){
+ const r=id?D.roadmaps.find(x=>x._id===id):{name:'',stage:1,start:today(),weeks:5,crowdfund:false,goal:''};
+ dialog(`<form id="rmf"><h2>${id?'Edit roadmap':'New roadmap'}</h2>
+ <label for="rmN">Game name (a working title is fine)</label><input id="rmN" value="${esc(r.name)}" required>
+ <label for="rmS">Stage</label><select id="rmS">${[1,2,3].map(n=>`<option value="${n}"${+r.stage===n?' selected':''}>${esc(RM[n].name)}</option>`).join('')}</select>
+ <label for="rmD">Start date</label><input id="rmD" type="date" value="${esc(r.start)}">
+ <label for="rmW">Length in weeks</label><input id="rmW" type="number" min="1" step="1" inputmode="numeric" value="${esc(r.weeks)}"><div class="small muted" id="rmWh"></div>
+ <div id="rmCf"><label><input type="checkbox" id="rmC" style="width:auto;min-height:0"${r.crowdfund?' checked':''}> Plan a crowdfunding campaign (month 7 of the schedule)</label><div id="rmGw"><label for="rmG">Funding goal</label><input id="rmG" type="number" min="0" step="any" inputmode="decimal" value="${esc(r.goal||'')}"></div></div>
+ <div class="row" style="margin-top:16px"><button class="pri">Save</button><button type="button" data-close>Cancel</button></div></form>`);
+ const upd=e=>{const st=+$('#rmS').value;if(e&&e.target.id==='rmS')$('#rmW').value=RM[st].weeks;$('#rmCf').hidden=st!==3;$('#rmGw').hidden=!$('#rmC').checked;$('#rmWh').textContent=st===1?'Course pace: about 5 weeks, 3 months (13 weeks) at most.':st===2?'Course pace: about 12 weeks.':'Course pace: up to a year (52 weeks). Milestones are spread evenly over what you set.'};
+ $('#rmS').onchange=upd;$('#rmC').onchange=upd;upd();
+ $('#rmf').onsubmit=e=>{e.preventDefault();const st=+$('#rmS').value,o={...(id?r:{}),name:$('#rmN').value.trim()||'Untitled',stage:st,start:$('#rmD').value||today(),weeks:Math.max(1,parseInt($('#rmW').value)||RM[st].weeks),crowdfund:st===3&&$('#rmC').checked,goal:$('#rmG').value===''?'':+$('#rmG').value,done:r.done||{},posted:r.posted||{},created:r.created||Date.now()};delete o._id;delete o._u;
+  const nid=id||uid();put('roadmaps',nid,o);rmSel=nid;LS.set('hq-rm-sel',nid);closeDlg()};
+}
+function rmSave(patch){const r=rmCur();if(!r)return;const{_id,_u,...b}=r;put('roadmaps',_id,{...b,...patch})}
+let rro=null;
+AFTER.roadmap=()=>{
+ const n=$('#rmNew');if(n)n.onclick=()=>rmForm();
+ const e=$('#rmEdit');if(e)e.onclick=()=>rmForm(rmSel);
+ const pk=$('#rmPick');if(pk)pk.onchange=()=>{rmSel=pk.value;LS.set('hq-rm-sel',rmSel);render(true)};
+ const dl=$('#rmDel');if(dl)dl.onclick=()=>{if(dl.dataset.sure){del('roadmaps',rmSel);rmSel='';LS.set('hq-rm-sel','')}else{dl.dataset.sure=1;dl.textContent='Tap again to delete'}};
+ document.querySelectorAll('[data-rmtask]').forEach(c=>c.onchange=()=>{const r=rmCur();rmSave({done:{...(r.done||{}),[c.dataset.rmtask]:c.checked}})});
+ const ps=$('#rmPost');if(ps)ps.onchange=()=>{const r=rmCur(),p={...(r.posted||{})};if(ps.checked)p[weekKey(new Date())]=true;else delete p[weekKey(new Date())];rmSave({posted:p})};
+ const hd=$('#rmHide');if(hd)hd.onchange=()=>{LS.set('hq-rm-hide',hd.checked);render(true)};
+ const svg=$('#cch');if(rro)rro.disconnect();if(svg){rro=new ResizeObserver(()=>drawLine(svg,commSeries(),'people'));rro.observe(svg)}
+};
+function drawLine(svg,pts,unit){
+ const W=svg.clientWidth,H=220,P={l:52,r:12,t:14,b:28};if(!W||!pts.length)return;
+ const ink=getComputedStyle(document.body).color,acc=getComputedStyle(document.documentElement).getPropertyValue('--brick').trim()||'#c8371e';
+ const max=Math.max(1,...pts.map(p=>p[1]))*1.1,x=i=>P.l+(pts.length<2?0.5:i/(pts.length-1))*(W-P.l-P.r),y=v=>H-P.b-v/max*(H-P.t-P.b);
+ const grid=[0,.5,1].map(f=>{const v=max*f;return `<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="${ink}" stroke-opacity=".12"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${ink}" fill-opacity=".6">${Math.round(v).toLocaleString()}</text>`}).join('');
+ const marks=`<polyline fill="none" stroke="${acc}" stroke-width="2" points="${pts.map((p,i)=>x(i)+','+y(p[1])).join(' ')}"/>`+pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="${acc}"><title>${esc(p[0])}: ${p[1].toLocaleString()} ${unit}</title></circle>`).join('');
+ const lab=`<text x="${P.l}" y="${H-8}" font-size="12" fill="${ink}" fill-opacity=".6">${esc(pts[0][0])}</text><text x="${W-P.r}" y="${H-8}" text-anchor="end" font-size="12" fill="${ink}" fill-opacity=".6">${esc(pts[pts.length-1][0])}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=grid+marks+lab;
+}
 
 V.help=()=>`<h1>Help</h1>${HELP.map(([h,t])=>`<div class="card" style="margin:8px 0"><h3>${esc(h)}</h3><div>${esc(t)}</div></div>`).join('')}`;
 
