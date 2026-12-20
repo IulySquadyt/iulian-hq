@@ -104,7 +104,7 @@ const S={
  rsettings:{title:'What the research jobs track',sort:(a,b)=>(a.type||'').localeCompare(b.type||''),f:[
   ['type','Type','sel',['Genre','Trend niche','Sale watch','Jam preference','Dissertation topic']],['value','Value','text'],['maxPrice','Max price in EUR (Steam sales only)','num'],['notes','Notes','text']]}
 };
-const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes'];
+const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes','workbook'];
 const cfg=()=>state.config||{};
 function refreshData(){for(const c of COLS)D[c]=live(c)}
 refreshData();
@@ -139,10 +139,11 @@ const HELP=[
 ['Quotes','Set your hourly rate, revision price and hours per finished minute in Settings, then add jobs; hours and price fill in.'],
 ['Stats','Log posts and game performance runs. Charts appear once there are a few rows.'],
 ['Research','GitHub runs two jobs in your data repo: weekly (jams, Reddit and YouTube trends, Steam prices) and monthly (arXiv papers, genre tracker from Steam, course review, links to funding and event pages). Their reports appear here after a sync. "What to track" decides what they look for: Genre = Steam tags joined with + (e.g. Roguelite + Hack and Slash), Sale watch = a Steam game name or app ID with a max price in euros (Steam sells in EUR in Romania).'],
+['Finish It','A finishing workbook in six parts: Vision (big picture), Unblocking (today), Momentum (this week), Habits (next 30 days), Results (next 90 days) and Ongoing. Each part runs through What, Why, Who, How and When. Make one workbook per project; answers save as you type and sync like everything else. Come back to it when you start a new project or feel stuck.'],
 ['Backup','Settings has Export (copies all your data as JSON) and Import.']];
 
 // =============== navigation
-const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
+const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['workbook','Finish It'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
 const BOT=['home','courses','planner','ideas','more'];
 let view=(location.hash||'#home').slice(1);if(!NAV.some(n=>n[0]===view)&&view!=='more')view='home';
 const sub=LS.get('hq-sub',{courses:'Core',stats:'social',research:'reports'});let search='';
@@ -213,6 +214,7 @@ V.home=()=>{
  <div class="card"><div class="muted small">Core hours left</div><div class="big">${left}</div><div class="small muted">about ${hpw?Math.ceil(left/hpw):'–'} weeks at ${hpw} h/week</div></div>
  <div class="card"><div class="muted small">Training sessions, last 7 days</div><div class="big">${D.fitness.filter(f=>daysAgo(f.date)<7).length}</div></div>
  <div class="card"><div class="muted small">Ideas waiting in the inbox</div><div class="big">${D.ideas.length}</div></div>
+ ${D.workbook.length?(()=>{const w=D.workbook.find(b=>b._id===wbSel)||D.workbook[0];return `<a class="card" href="#workbook" style="text-decoration:none;color:inherit"><div class="muted small">Finish It: ${esc(w.name||'')}</div><div class="big">${Math.round(wbFilled(w,WBQ)/WBQ.length*100)}%</div></a>`})():''}
  </div>
  <div class="grid2"><div class="card"><h3>${DAYS[di]} plan</h3>${todays.length?todays.map(p=>`<div>${esc(p.start)}–${esc(p.end)} · ${esc(p.block)} <span class="tag">${esc(p.type)}</span></div>`).join(''):'<div class="muted">Nothing planned today.</div>'}</div>
  <div class="card"><h3>Newest report</h3>${rep?`<a href="#research">${esc(rep.title)}</a><div class="small muted">${esc(rep.date)}</div>`:'<div class="muted">No reports yet. They arrive after the first GitHub research run and a sync.</div>'}</div></div>`;
@@ -330,6 +332,68 @@ AFTER.settings=()=>{
  $('#exp').onclick=()=>copy(JSON.stringify(state),'Backup copied: paste it somewhere safe');
  $('#imp').onclick=()=>{dialog(`<form id="impf"><h2>Import backup</h2><label for="impx">Paste the exported JSON</label><textarea id="impx"></textarea><div class="row"><button class="pri">Import</button><button type="button" data-close>Cancel</button></div></form>`);$('#impf').onsubmit=e=>{e.preventDefault();try{const j=JSON.parse($('#impx').value);if(!j.cols)throw 0;state=merge(state,j);saveState();closeDlg();COLS.concat('config').forEach(notify);queueSync();setStatus('Imported')}catch{setStatus('That is not a valid backup')}}};
 };
+
+// =============== Finish It workbook (questions paraphrased; one workbook per project)
+const WB=[
+ {n:'1 · Vision',when:'Big picture',parts:[
+  ['What',[['s1_project','Your number-one project to finish'],['s1_onhold','Projects you are putting on hold for now'],['s1_feel','How you will feel when it is done'],['s1_great','What a great result looks like']]],
+  ['Why',[['s1_day','Your perfect day'],['s1_dream','Your biggest dream for your life'],['s1_must','Why you absolutely have to finish this project']]],
+  ['Who',[['s1_model','A role model'],['s1_respect','What you respect in them: attitudes, process, style'],['s1_hard','What they would do when things get hard'],['s1_connect','One way to learn more from them']]],
+  ['How',[['s1_how','How you will make it: time and place, tools and tech, people and processes'],['s1_need','Things you still need to get'],['s1_env','Changes to your workspace so you stay focused'],['s1_change','Anything else that has to change']]],
+  ['When',[['s1_besttime','The time of day you work best'],['s1_week','When in the week you will work on it'],['s1_milestones','The major milestones'],['s1_mtime','Rough date for the current milestone'],['s1_ptime','Rough date for the whole project']]]]},
+ {n:'2 · Unblocking',when:'Today',parts:[
+  ['What',[['s2_ideas','Clear your head: every project idea you have, and when (one per line)'],['s2_putoff','Everything, big or small, you have been putting off'],['s2_today','The one put-off thing you will finish today'],['s2_gaps','Skill or knowledge gaps that could stop this project'],['s2_learn','Training, practice or questions that would close them'],['s2_procr','What you usually do when you procrastinate'],['s2_effective','What you did the last time you were very effective'],['s2_mit','Your most important task right now'],['s2_next','The very next action for it'],['s2_next2','The action after that']]],
+  ['Why',[['s2_failold','How you have defined failure for this project so far'],['s2_failnew','Your new definition of failure'],['s2_unsure','An upcoming task you are not sure how to do']]],
+  ['Who',[['s2_tech','Someone you can ask for technical help'],['s2_bounce','Someone to bounce ideas off'],['s2_forums','Forums or groups for help and inspiration'],['s2_ask','What you will do today to ask for help']]],
+  ['How',[['s2_distract','What you will do for the next 30 days to cut distractions'],['s2_flow','What got you into a state of flow before'],['s2_flowtoday','Something you can do today to get into flow']]],
+  ['When',[['s2_promise','For 7 days, only promise what you are 100% sure you will do','yesno'],['s2_smart','A SMART goal: the specific action and when it will be done']]]]},
+ {n:'3 · Momentum',when:'This week',parts:[
+  ['What',[['s3_days','The single task to FINISH each working day, next 7 days (Day 1 … Day 7)'],['s3_stories','The same 7 days written as user stories']]],
+  ['Why',[['s3_rewards','Rewards that would make you happy: today / this week / this year'],['s3_punish','Consequences you would hate: today / this week / this year']]],
+  ['Who',[['s3_buddy','Who could be your accountability buddy'],['s3_freq','How often you will make commitments to each other'],['s3_conseq','The consequence attached to missing a commitment'],['s3_askby','When you will ask them']]],
+  ['How',[['s3_inputs','Weekly inputs you commit to for the project (hours, sessions)'],['s3_otherinputs','Weekly inputs for the rest of your life'],['s3_envideas','Five ways to change your environment this week'],['s3_envtoday','The one change you will make today']]],
+  ['When',[['s3_contacted','Contacted your buddy and made a commitment with a consequence?','yesno']]]]},
+ {n:'4 · Habits',when:'Next 30 days',parts:[
+  ['What',[['s4_mvp','The minimum viable version of the project (or its next big iteration)'],['s4_backlog','Where your prioritised backlog of user stories lives']]],
+  ['Why',[['s4_milestone','The next milestone you could tie to an event'],['s4_event','What kind of event (jam, demo, playtest, stream, store page…)'],['s4_eventdate','The date for it'],['s4_commit','What you are committing to']]],
+  ['Who',[['s4_shownow','What you could show people right now'],['s4_showweek','What you could show by the end of this week'],['s4_people','Who you will show it to this week']]],
+  ['How',[['s4_interesting','What is interesting about the project'],['s4_objective','What you want from sharing it'],['s4_cut','A feature or piece of content you could cut and still have a great project'],['s4_decide','A choice between options you will have to make'],['s4_how','How you will decide']]],
+  ['When',[['s4_reviewfreq','How often you will review the backlog or plan'],['s4_publicdate','When you will share it beyond close friends'],['s4_3actions','Three put-off things you will get done'],['s4_finish','Your target finish date'],['s4_hours','Hours per week you commit'],['s4_in30','Where the project will be in 30 days']]]]},
+ {n:'5 · Results',when:'Next 90 days',parts:[
+  ['What',[['s5_bad','Your life in 10 years if you keep not finishing things'],['s5_good','Your life in 10 years if you keep your word and finish what you start']]],
+  ['Why',[['s5_whyme','Why not you: reasons you are capable of this'],['s5_whynow','Why not now: reasons this is a good time']]],
+  ['Who',[['s5_like','Project tasks you like or are good at'],['s5_dislike','Project tasks you dislike or are bad at'],['s5_helper','Who could help with the second list'],['s5_action','What you will do about it']]],
+  ['How',[['s5_sleep','Sleep: your commitment for the next 90 days'],['s5_exercise','Exercise: your commitment for the next 90 days'],['s5_food','Eating and drinking: your commitment for the next 90 days']]],
+  ['When',[['s5_nextproj','The project you will most likely do after this one']]]]},
+ {n:'6 · Ongoing',when:'Keep going',parts:[
+  ['Notes',[['s6_notes','Reviews, updates and lessons (date each entry). Revisit the parts above when you feel stuck, and start a new workbook for each new project.']]]]}
+];
+const WBQ=WB.flatMap(s=>s.parts.flatMap(p=>p[1]));
+let wbSel=LS.get('hq-wb-sel','');
+const wbFilled=(w,qs)=>qs.filter(q=>String(w[q[0]]??'').trim()).length;
+V.workbook=()=>{
+ const books=[...D.workbook].sort((a,b)=>(a.created||0)-(b.created||0));
+ let w=books.find(b=>b._id===wbSel)||books[0];
+ if(!w)return `<h1>Finish It</h1><div class="card"><p>A six-part workbook for getting one project finished: big picture, unblocking, this week, the next 30 days, the next 90 days and keeping it going. Each part asks What, Why, Who, How and When.</p><button class="pri" id="wbNew">Start a workbook</button></div>`;
+ wbSel=w._id;
+ const total=WBQ.length,done=wbFilled(w,WBQ);
+ return `<h1>Finish It</h1>
+ <div class="row"><select id="wbPick" aria-label="Workbook" style="width:auto;flex:1">${books.map(b=>`<option value="${esc(b._id)}"${b._id===w._id?' selected':''}>${esc(b.name||'Untitled')}</option>`).join('')}</select><button id="wbNew">New</button><button id="wbRen">Rename</button><button id="wbDel">Delete</button></div>
+ <div class="card"><div class="row" style="margin:0 0 8px"><b>${done} of ${total} answered</b><span class="small muted" style="margin-left:auto">Saves as you type</span></div><div class="bar"><i style="width:${done/total*100}%"></i></div></div>
+ ${WB.map((sec,i)=>{const qs=sec.parts.flatMap(p=>p[1]);return `<details class="card" style="margin:10px 0" data-wbsec="${i}"${LS.get('hq-wb-open',[0]).includes(i)?' open':''}><summary><b>${esc(sec.n)}</b> <span class="small muted">${esc(sec.when)} · ${wbFilled(w,qs)}/${qs.length}</span></summary>
+ ${sec.parts.map(([h,qs2])=>`<h3 style="margin:16px 0 4px">${esc(h)}</h3>${qs2.map(([k,l,t])=>t==='yesno'?`<label for="wb_${k}">${esc(l)}</label><select id="wb_${k}" data-wb="${k}" style="width:auto"><option value=""></option>${['Yes','No'].map(o=>`<option${w[k]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<label for="wb_${k}">${esc(l)}</label><textarea id="wb_${k}" data-wb="${k}" rows="2" style="min-height:64px">${esc(w[k]||'')}</textarea>`).join('')}`).join('')}</details>`}).join('')}`;
+};
+let wbTimer=null;
+function wbSave(){const w=D.workbook.find(b=>b._id===wbSel);if(!w)return;const o={...w};delete o._id;delete o._u;document.querySelectorAll('[data-wb]').forEach(el=>{o[el.dataset.wb]=el.value});put('workbook',wbSel,o)}
+AFTER.workbook=()=>{
+ const nw=$('#wbNew');if(nw)nw.onclick=()=>{const id=uid();const n=D.workbook.length?'Workbook '+(D.workbook.length+1):'My project';put('workbook',id,{name:n,created:Date.now()});wbSel=id;LS.set('hq-wb-sel',id);render(true)};
+ const pk=$('#wbPick');if(pk)pk.onchange=()=>{wbSel=pk.value;LS.set('hq-wb-sel',wbSel);render(true)};
+ const rn=$('#wbRen');if(rn)rn.onclick=()=>{const w=D.workbook.find(b=>b._id===wbSel);dialog(`<form id="wbRf"><h2>Rename workbook</h2><label for="wbRn">Project name</label><input id="wbRn" value="${esc(w.name||'')}"><div class="row"><button class="pri">Save</button><button type="button" data-close>Cancel</button></div></form>`);$('#wbRf').onsubmit=e=>{e.preventDefault();const o={...w};delete o._id;delete o._u;o.name=$('#wbRn').value.trim()||'Untitled';put('workbook',wbSel,o);closeDlg()}};
+ const dl=$('#wbDel');if(dl)dl.onclick=()=>{if(dl.dataset.sure){del('workbook',wbSel);wbSel='';LS.set('hq-wb-sel','');}else{dl.dataset.sure=1;dl.textContent='Tap again to delete'}};
+ document.querySelectorAll('[data-wb]').forEach(el=>{const ev=el.tagName==='SELECT'?'change':'input';el.addEventListener(ev,()=>{clearTimeout(wbTimer);wbTimer=setTimeout(wbSave,700)});el.addEventListener('blur',()=>{clearTimeout(wbTimer);wbSave()})});
+ document.querySelectorAll('[data-wbsec]').forEach(d=>d.addEventListener('toggle',()=>{const open=[...document.querySelectorAll('[data-wbsec]')].filter(x=>x.open).map(x=>+x.dataset.wbsec);LS.set('hq-wb-open',open)}));
+};
+
 V.help=()=>`<h1>Help</h1>${HELP.map(([h,t])=>`<div class="card" style="margin:8px 0"><h3>${esc(h)}</h3><div>${esc(t)}</div></div>`).join('')}`;
 
 // =============== events
