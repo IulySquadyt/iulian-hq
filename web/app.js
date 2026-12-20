@@ -102,7 +102,7 @@ const S={
   ['date','Date','date'],['build','Build','text'],['pc','Test PC','text'],['gpu','GPU','text'],['res','Resolution','text'],['scene','Scene','text'],['avg','Avg FPS','num'],['low','1% low FPS','num']],
   calc:[['Frame time (ms)',r=>r.avg?(1000/r.avg).toFixed(1):''],['Meets target',r=>r.avg?(r.avg>=num(cfg().targetFps||60)?'Yes':'No'):'']]},
  rsettings:{title:'What the research jobs track',sort:(a,b)=>(a.type||'').localeCompare(b.type||''),f:[
-  ['type','Type','sel',['Genre','Trend niche','Sale watch','Jam preference','Dissertation topic']],['value','Value','text'],['maxPrice','Max price in RON (sales only)','num'],['notes','Notes','text']]}
+  ['type','Type','sel',['Genre','Trend niche','Sale watch','Jam preference','Dissertation topic']],['value','Value','text'],['maxPrice','Max price in EUR (Steam sales only)','num'],['notes','Notes','text']]}
 };
 const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes'];
 const cfg=()=>state.config||{};
@@ -138,7 +138,7 @@ const HELP=[
 ['Assets','One row per third-party asset with its licence and credit line. "Copy credits" gives ready credit lines; "Copy CSV" feeds the credits auditor script on your PC.'],
 ['Quotes','Set your hourly rate, revision price and hours per finished minute in Settings, then add jobs; hours and price fill in.'],
 ['Stats','Log posts and game performance runs. Charts appear once there are a few rows.'],
-['Research','GitHub runs two jobs in your data repo: weekly (jams, Reddit and YouTube trends, Steam prices) and monthly (arXiv papers, genre tracker from Steam, course review, links to funding and event pages). Their reports appear here after a sync. "What to track" decides what they look for: Genre = Steam tags joined with + (e.g. Roguelite + Hack and Slash), Sale watch = a Steam game name or app ID with a max price in RON.'],
+['Research','GitHub runs two jobs in your data repo: weekly (jams, Reddit and YouTube trends, Steam prices) and monthly (arXiv papers, genre tracker from Steam, course review, links to funding and event pages). Their reports appear here after a sync. "What to track" decides what they look for: Genre = Steam tags joined with + (e.g. Roguelite + Hack and Slash), Sale watch = a Steam game name or app ID with a max price in euros (Steam sells in EUR in Romania).'],
 ['Backup','Settings has Export (copies all your data as JSON) and Import.']];
 
 // =============== navigation
