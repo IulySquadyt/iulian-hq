@@ -107,10 +107,12 @@ const S={
   ['date','Date','date'],['project','Project','text'],['who','Who played','text'],['kind','Testers','sel',['Friends','Private group','Target audience','Public']],['count','Number of testers','num'],['build','Build','text'],['notes','What you learned','text']]},
  community:{title:'Community numbers',sort:(a,b)=>(b.date||'').localeCompare(a.date||''),f:[
   ['date','Date','date'],['platform','Where','sel',['Discord','Steam wishlists','Steam followers','YouTube','TikTok','Instagram','X','Reddit','Mailing list','itch.io followers','Other']],['count','Count','num'],['notes','Notes','text']]},
+ shortcuts:{title:'Your shortcuts',sort:(a,b)=>(a.program||'').localeCompare(b.program||'')||(a.action||'').localeCompare(b.action||''),f:[
+  ['program','Program','sel',['Blender','Godot','Aseprite','Premiere Pro','DaVinci Resolve','Photoshop','After Effects','Substance 3D Painter','Other']],['group','Group','text'],['action','Action','text'],['win','Windows key','text'],['mac','macOS key (leave empty if the same)','text'],['notes','Notes','text']]},
  rsettings:{title:'What the research jobs track',sort:(a,b)=>(a.type||'').localeCompare(b.type||''),f:[
   ['type','Type','sel',['Genre','Trend niche','Sale watch','Jam preference','Dissertation topic']],['value','Value','text'],['maxPrice','Max price in EUR (Steam sales only)','num'],['notes','Notes','text']]}
 };
-const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes','workbook','roadmaps'];
+const D={};const COLS=[...Object.keys(S),'courses','ideas','projects','notes','workbook','roadmaps','shortcuts','scfav'];
 const cfg=()=>state.config||{};
 function refreshData(){for(const c of COLS)D[c]=live(c)}
 refreshData();
@@ -147,10 +149,11 @@ const HELP=[
 ['Research','GitHub runs two jobs in your data repo: weekly (jams, Reddit and YouTube trends, Steam prices) and monthly (arXiv papers, genre tracker from Steam, course review, links to funding and event pages). Their reports appear here after a sync. "What to track" decides what they look for: Genre = Steam tags joined with + (e.g. Roguelite + Hack and Slash), Sale watch = a Steam game name or app ID with a max price in euros (Steam sells in EUR in Romania).'],
 ['Finish It','A finishing workbook in six parts: Vision (big picture), Unblocking (today), Momentum (this week), Habits (next 30 days), Results (next 90 days) and Ongoing. Each part runs through What, Why, Who, How and When. Make one workbook per project; answers save as you type and sync like everything else. Come back to it when you start a new project or feel stuck.'],
 ['Roadmap','A release schedule per game, based on a three-stage indie roadmap. Game 1 is a quick learning release (about 5 weeks, 3 months at most). Game 2 adds earning money and working with others (about 12 weeks). Game 3 is the serious attempt (up to a year), with an optional crowdfunding campaign in month 7 (off by default). Pick the stage, start date and length; the milestones stretch to fit and show as Development and Marketing & community checklists with due dates. Lock dates (core mechanic, player experience, feature complete) are marked. The same section has a Press list (aim for at least 20 creators who cover your genre; set a follow-up date), a Playtest log (warns after 3 weeks without one), Community numbers (for a campaign: roughly 1,000 engaged people per 20,000 raised), and a weekly posting check.'],
+['Shortcuts','Default keyboard shortcuts for Blender, Godot, Aseprite, Premiere Pro, DaVinci Resolve, Photoshop, After Effects and Substance 3D Painter. Pick a program or search all of them (by action or by key). Switch between Windows and macOS keys. Tap the star to pin a shortcut to the top; stars sync. Add your own custom keybinds with Add: they show with a "yours" tag and can be edited by tapping them. Defaults can change between versions, so each program links to its official reference.'],
 ['Backup','Settings has Export (copies all your data as JSON) and Import.']];
 
 // =============== navigation
-const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['workbook','Finish It'],['roadmap','Roadmap'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
+const NAV=[['home','Home'],['courses','Courses'],['planner','Planner'],['ideas','Ideas'],['workbook','Finish It'],['roadmap','Roadmap'],['shortcuts','Shortcuts'],['fitness','Fitness'],['assets','Assets'],['quotes','Quotes'],['stats','Stats'],['research','Research'],['settings','Settings'],['help','Help']];
 const BOT=['home','courses','planner','ideas','more'];
 let view=(location.hash||'#home').slice(1);if(!NAV.some(n=>n[0]===view)&&view!=='more')view='home';
 const sub={roadmap:'schedule',...LS.get('hq-sub',{courses:'Core',stats:'social',research:'reports'})};let search='';
@@ -567,6 +570,45 @@ function drawLine(svg,pts,unit){
  const lab=`<text x="${P.l}" y="${H-8}" font-size="12" fill="${ink}" fill-opacity=".6">${esc(pts[0][0])}</text><text x="${W-P.r}" y="${H-8}" text-anchor="end" font-size="12" fill="${ink}" fill-opacity=".6">${esc(pts[pts.length-1][0])}</text>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=grid+marks+lab;
 }
+
+// =============== Shortcuts
+const SC_PROGS=Object.entries(typeof SC_DATA==='object'?SC_DATA:{}).map(([k,v])=>({k,...v}));
+const scMac=(prog,w,m)=>m||(prog.mac==='same'?w:String(w).replace(/\bCtrl\b/g,'Cmd').replace(/\bAlt\b/g,'Opt').replace(/\bBackspace\b/g,'Delete'));
+const scSlug=v=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);
+let SC_ROWS=null;
+function scBuiltin(){if(SC_ROWS)return SC_ROWS;SC_ROWS=[];for(const p of SC_PROGS)for(const line of p.rows.split('\n')){if(!line.trim())continue;const[g,a,w,m]=line.split('|');SC_ROWS.push({id:p.k+'-'+scSlug(g+'-'+a),prog:p.k,progName:p.name,group:g,action:a,win:w,mac:scMac(p,w,m)})}return SC_ROWS}
+const scProgKey=name=>(SC_PROGS.find(p=>p.name===name)||{}).k||'other';
+let scSearch='';
+const kbd=k=>esc(k).split(' / ').map(part=>part.split(/\+(?=.)/).map(x=>`<kbd>${x}</kbd>`).join('+')).join(' <span class="muted">/</span> ');
+V.shortcuts=()=>{
+ const sel=LS.get('hq-sc-prog','blender'),os=LS.get('hq-sc-os',/Mac|iPad|iPhone/.test(navigator.userAgent)?'mac':'win'),favOnly=LS.get('hq-sc-fav',false);
+ const favs=new Set(D.scfav.filter(f=>f.fav).map(f=>f._id));
+ const mine=D.shortcuts.map(r=>({id:'u-'+r._id,uid:r._id,prog:scProgKey(r.program),progName:r.program||'Other',group:r.group||'My keys',action:r.action||'',win:r.win||'',mac:r.mac||scMac({},r.win||''),notes:r.notes,yours:true}));
+ const q=scSearch.trim().toLowerCase();
+ let rows=[...mine,...scBuiltin()].filter(r=>(q?true:(sel==='all'||r.prog===sel))&&(!favOnly||favs.has(r.id)));
+ if(q)rows=rows.filter(r=>(r.action+' '+r.group+' '+r.progName+' '+r.win+' '+r.mac+' '+(r.notes||'')).toLowerCase().includes(q)&&(sel==='all'||r.prog===sel));
+ const prog=SC_PROGS.find(p=>p.k===sel);
+ const fav=rows.filter(r=>favs.has(r.id)),rest=rows.filter(r=>!favs.has(r.id));
+ const groups={};for(const r of rest){const g=(sel==='all'||q?r.progName+' · ':'')+r.group;(groups[g]=groups[g]||[]).push(r)}
+ const row=r=>`<tr${r.yours?` data-edit="shortcuts" data-id="${esc(r.uid)}"`:''}><td>${esc(r.action)}${r.yours?' <span class="tag">yours</span>':''}${r.notes?`<div class="small muted">${esc(r.notes)}</div>`:''}</td><td class="sck">${kbd(os==='mac'?r.mac:r.win)}</td><td class="scs"><button class="star${favs.has(r.id)?' on':''}" data-scfav="${esc(r.id)}" aria-label="${favs.has(r.id)?'Unstar':'Star'} ${esc(r.action)}" aria-pressed="${favs.has(r.id)}">${favs.has(r.id)?'★':'☆'}</button></td></tr>`;
+ const table=(title,list)=>`<div class="card scg"><h3>${esc(title)}</h3><table><tbody>${list.map(row).join('')}</tbody></table></div>`;
+ return `<h1>Shortcuts</h1>
+ <div class="row">${[['all','All'],...SC_PROGS.map(p=>[p.k,p.name])].map(([k,l])=>`<button class="chip${k===sel?' on':''}" data-scprog="${k}">${esc(l)}</button>`).join('')}</div>
+ <div class="row"><input id="scq" type="search" placeholder="Search by action or key, e.g. extrude or Ctrl+K" value="${esc(scSearch)}" style="flex:1;min-width:200px" aria-label="Search shortcuts">
+ <button class="chip${os==='win'?' on':''}" data-scos="win">Windows</button><button class="chip${os==='mac'?' on':''}" data-scos="mac">macOS</button>
+ <label style="margin:0;color:inherit"><input type="checkbox" id="scfo" style="width:auto;min-height:0"${favOnly?' checked':''}> Starred only</label><button class="pri" data-add="shortcuts">Add your own</button></div>
+ ${prog&&!q?`<p class="small muted">Defaults for current versions; they can change between releases. <a href="${esc(prog.url)}" target="_blank" rel="noopener">Official ${esc(prog.name)} reference</a>.${os==='mac'&&prog.macNote?' '+esc(prog.macNote):''}</p>`:''}
+ ${fav.length?table('★ Starred',fav):''}
+ ${Object.entries(groups).map(([g,l])=>table(g,l)).join('')}
+ ${rows.length?'':`<div class="card muted">${q?'No shortcut matches that search.':favOnly?'No starred shortcuts here yet. Tap ☆ next to one to star it.':'Nothing here yet.'}</div>`}`;
+};
+AFTER.shortcuts=()=>{
+ const i=$('#scq');if(i)i.oninput=()=>{scSearch=i.value;const k=i.selectionStart;render(true);const n=$('#scq');n.focus();n.setSelectionRange(k,k)};
+ document.querySelectorAll('[data-scprog]').forEach(b=>b.onclick=()=>{LS.set('hq-sc-prog',b.dataset.scprog);render(true)});
+ document.querySelectorAll('[data-scos]').forEach(b=>b.onclick=()=>{LS.set('hq-sc-os',b.dataset.scos);render(true)});
+ const fo=$('#scfo');if(fo)fo.onchange=()=>{LS.set('hq-sc-fav',fo.checked);render(true)};
+ document.querySelectorAll('[data-scfav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.scfav,on=D.scfav.some(f=>f._id===id&&f.fav);if(on)del('scfav',id);else put('scfav',id,{fav:true})});
+};
 
 V.help=()=>`<h1>Help</h1>${HELP.map(([h,t])=>`<div class="card" style="margin:8px 0"><h3>${esc(h)}</h3><div>${esc(t)}</div></div>`).join('')}`;
 

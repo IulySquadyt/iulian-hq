@@ -58,3 +58,5 @@ dialog form,dialog .in{padding:18px}
 details>summary{cursor:pointer;min-height:32px}
 
 .rmt{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 0;border-top:1px solid var(--line);color:inherit;font-size:16px;cursor:pointer}.rmt:first-of-type{border-top:0}.rmt input{width:auto;min-height:0;margin-top:4px;flex:none}.rmt.done>span{opacity:.55}.rmt.done>span{text-decoration:line-through}.late{color:var(--brick);font-weight:700}.warnc{border-left:4px solid var(--brick)}
+.scg h3{margin:0 0 4px}.scg table{background:none}.scg td{padding:8px 6px}.sck{white-space:nowrap;text-align:right;width:1%}.scs{width:1%;padding-inline:0!important}kbd{font:inherit;font-size:13px;font-weight:500;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--soft);white-space:nowrap}.star{min-height:36px;min-width:40px;padding:0;border:0;background:none;font-size:20px;line-height:1;color:var(--mute)}.star.on{color:var(--brick)}
+@media(max-width:600px){.sck{white-space:normal}.scg td:first-child{width:auto}}
